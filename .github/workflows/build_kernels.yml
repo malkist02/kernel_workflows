@@ -20,10 +20,10 @@ jobs:
         kernel_config:
           - kernel_name: "Teletubies - Ginkgo-A17"
             device: Ginkgo
-            kernel_url: "https://github.com/malkist02/android_kernel_xiaomi_sm6125"
-            kernel_branch: "kmain"
+            kernel_url: "https://github.com/malkist02/kernel_xiaomi_sm6125"
+            kernel_branch: "17"
             anykernel_branch: "ginkgo"
-            tag: "Teletubies-24.0"
+            tag: "Teletubies-17"
             defconfig: "vendor/trinket-perf_defconfig"
             config: "vendor/xiaomi-trinket.config vendor/ginkgo.config"
             patches_folder: "sm6125"
