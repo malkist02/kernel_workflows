@@ -8,9 +8,9 @@ on:
       - 'README.md'
     branches:
       - test
-  schedule:
-   - cron: "0 12 * * *"
 
+env:
+  TZ: Asia/Jakarta
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,18 +18,23 @@ jobs:
       fail-fast: false
       matrix:
         kernel_config:
-          - kernel_name: "Teletubies - Ginkgo-A17"
+          - kernel_name: "Anjani - Ginkgo"
             device: Ginkgo
-            kernel_url: "https://github.com/malkist02/kernel_xiaomi_sm6125"
+            kernel_url: "https://github.com/malkist02/kernel_xiaomi_sm6125.git"
             kernel_branch: "17"
             anykernel_branch: "ginkgo"
-            tag: "Teletubies-17"
+            tag: "BETA"
             defconfig: "vendor/trinket-perf_defconfig"
             config: "vendor/xiaomi-trinket.config vendor/ginkgo.config"
             patches_folder: "sm6125"
             IN_DTBO: "out/arch/arm64/boot/dts/xiaomi/ginkgo-trinket-overlay.dtbo"
-
+            
         build:
+          - type: Normal
+            ksu: false
+            exclude: susfs
+            ak3_suffix: ""
+
           - type: KSUN
             ksu: true
             repo: "KernelSU-Next/KernelSU-Next"
@@ -52,7 +57,7 @@ jobs:
             susfsless_configs: "CONFIG_KSU_MANUAL_HOOK=y"
             ak3_suffix: "-BakaSU"
 
-          - type: KernelSU
+          - type: xxKSU
             ksu: true
             exclude: susfs
             repo: "malkist02/KernelSU"
@@ -60,7 +65,7 @@ jobs:
             branch: "main"
 #            kernel_patches: "scope-min-hooks-v1.9.patch"
             extra_configs: "CONFIG_KSU_TAMPER_SYSCALL_TABLE=y"
-            ak3_suffix: "-KernelSU"
+            ak3_suffix: "-xxKSU"
 
         susfs: [false]
         exclude:
@@ -108,13 +113,13 @@ jobs:
         id: cache-clang
         with:
           path: ${{ env.workspace_folder }}/clang
-          key: clang-r614150-ubuntu-latest
+          key: clang-r547379-ubuntu-latest
 
       - name: Download and Extract Clang
         if: steps.cache-clang.outputs.cache-hit != 'true'
         working-directory: ${{ env.workspace_folder }}
         run: |
-          wget https://github.com/ThRE-Team/direct/releases/download/clang-r614150/clang-r614150.tar.gz -O clang.tar.gz
+          wget https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r547379.tar.gz -O clang.tar.gz
           mkdir -p clang && tar -xf clang.tar.gz -C clang
 
       - name: Set up ccache
@@ -344,15 +349,15 @@ jobs:
           echo "BakaSU_URL=$BakaSU_URL" >> $GITHUB_ENV
           echo "BakaSU_V=$(./sh/get_ksuver.sh "Baka-SU" "BakaSU" "main")" >> $GITHUB_ENV
 
-          xxKSU_URL=$(git ls-remote https://github.com/TheSillyOk/xxKSU xx | awk '{print "https://github.com/TheSillyOk/xxKSU/commit/"$1}')
+          xxKSU_URL=$(git ls-remote https://github.com/malkist02/KernelSU main | awk '{print "https://github.com/malkist02/KernelSU/commit/"$1}')
           echo "xxKSU_URL=$xxKSU_URL" >> $GITHUB_ENV
-          echo "xxKSU_V=$(./sh/get_ksuver.sh "TheSillyOk" "xxKSU" "xx")" >> $GITHUB_ENV
+          echo "xxKSU_V=$(./sh/get_ksuver.sh "malkist02" "KernelSU" "main")" >> $GITHUB_ENV
 
       - name: Generate Release Body
         id: release_body
         run: |
           cat << EOF > release_body.md
-          Kernels w/ KSU forks by @TheSillyOk
+          Kernels w/ KSU forks by @malkist02
 
           Updated: ${{ env.date }}
 
@@ -427,6 +432,14 @@ jobs:
          GH_TOKEN: ${{ github.token }}
         run: |
           bash ${{ env.sh_dir }}/upload-assets.sh "${{ env.TAG }}" "${{ env.repo_dir }}" "${{ env.artifacts_dir }}"
+          
+      - name: Send to Telegram
+        run: |
+          curl -X POST "https://api.telegram.org/bot8691384652:AAHbKtOpbMp-Kc9JvKyil4aPsMfo5hdA-F8/sendDocument" \
+          -F chat_id=-5173179904 \
+          -F message_thread_id=120979 \
+          -F document=@"$ZIP_NAME" \
+          -F caption=""
 
       - name: Send Telegram Notification
         if: always()
